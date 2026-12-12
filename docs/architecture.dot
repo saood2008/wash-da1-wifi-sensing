@@ -1,0 +1,64 @@
+// DA1 WiFi Sensing - end-to-end architecture.
+// Render: dot -Tpng -Gdpi=130 docs/architecture.dot -o docs/architecture.png
+digraph DA1 {
+  rankdir=TB;
+  graph [fontname="DejaVu Sans", nodesep=0.45, ranksep=0.5, pad=0.3, newrank=true, labelloc=t, fontsize=15,
+         label="DA1 WiFi Sensing - smart-factory zone monitoring with WiFi CSI  (end-to-end architecture v0.1, 12/12/2026)\n" +
+               "Packet rate 100 Hz per RX link   |   Window 2 s = 200 frames, hop 1 s (50 % overlap)   |   Data format: JSON, 64 subcarriers I/Q int8 (52 used) + RSSI + ts_us\n "];
+  node  [fontname="DejaVu Sans", fontsize=11, shape=box, style="rounded,filled", fillcolor="#FFFFFF", color="#555555"];
+  edge  [fontname="DejaVu Sans", fontsize=10, color="#444444"];
+
+  subgraph cluster_zone {
+    label="1  Factory zone z1  (e.g. robot / CNC cell, about 4 x 5 m)"; style="rounded,dashed"; color="#7A9CC6"; fontcolor="#2B4C7E"; fontsize=12;
+    tx  [label="TX node  ESP32-S3\nsends sounding packets\n100 pkt/s, WiFi ch 6, HT20", fillcolor="#E8F0FB"];
+    rx1 [label="RX node rx1  ESP32-S3\nCSI callback on every packet\n64 subcarriers I/Q int8 + RSSI", fillcolor="#E8F0FB"];
+    rx2 [label="RX node rx2  ESP32-S3\nsecond viewpoint\n(same format)", fillcolor="#E8F0FB"];
+    tx -> rx1 [label=" WiFi frames 100 Hz", style=dashed];
+    tx -> rx2 [label=" 100 Hz", style=dashed];
+  }
+
+  dev [label="Dev / test sources (no hardware needed)\ntools/synth_csi.py   100 Hz synthetic CSI\ntools/replay.py   recorded .jsonl at original rate", shape=note, fillcolor="#F3F3F3"];
+  fmt [shape=plaintext, style="", label=<
+    <TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" COLOR="#999999" BGCOLOR="#FAFAFA">
+      <TR><TD ALIGN="LEFT"><B>CSI message format (JSON, v1)</B></TD></TR>
+      <TR><TD ALIGN="LEFT">v, site, zone, node, seq, ts_us (UTC, µs)</TD></TR>
+      <TR><TD ALIGN="LEFT">rate_hz = 100, ch = 6, bw = 20, rssi (dBm)</TD></TR>
+      <TR><TD ALIGN="LEFT">n_sc = 64, fmt = "iq_int8_interleaved"</TD></TR>
+      <TR><TD ALIGN="LEFT">csi = [I0,Q0, I1,Q1, ...]  128 x int8</TD></TR>
+      <TR><TD ALIGN="LEFT">label, synthetic: test data only</TD></TR>
+      <TR><TD ALIGN="LEFT">about 600 bytes per message</TD></TR>
+    </TABLE>>];
+
+  subgraph cluster_edge {
+    label="2  Edge gateway  (Raspberry Pi 5 or team laptop, on a separate IoT SSID / VLAN)"; style="rounded"; color="#6AA36F"; fontcolor="#2E6B33"; fontsize=12;
+    broker [label="MQTT broker  Mosquitto :1883\ntopic  wifisense/v1/<site>/<zone>/<node>/csi\nQoS 0,  ~100 msg/s per RX node  (~60 kB/s)", fillcolor="#EAF6EA"];
+    meter  [label="Rate check\nmosquitto_sub / tools/rate_check.py\n(expect 100 msg/s +/- 5 %)", shape=note, fillcolor="#F3F3F3"];
+    buf  [label="a. Ingest + buffer\nring buffer per node\ncheck seq gaps + rate"];
+    win  [label="b. Windowing\nW = 2 s = 200 frames\nhop = 1 s (100 frames)"];
+    pre  [label="c. Pre-processing\namplitude |I + jQ|\ndrop 12 null subcarriers\nHampel filter, z-score"];
+    feat [label="d. Features\nvariance per subcarrier\nmotion energy, RSSI\nband power 0.1-0.5 / 1-5 Hz"];
+    clf  [label="e. Classifier\nv0: threshold baseline\nv1: RandomForest / 1D-CNN\nempty | presence | motion", fillcolor="#FFF6E0"];
+    {rank=same; buf; win; pre; feat; clf}
+    buf -> win -> pre -> feat -> clf;
+    broker -> buf;
+    {rank=same; broker; meter}
+    broker -> meter [style=dotted, arrowhead=none];
+  }
+
+  subgraph cluster_out {
+    label="3  Outputs"; style="rounded"; color="#B07AA1"; fontcolor="#6B3A60"; fontsize=12;
+    state [label="Zone state topic\nwifisense/v1/<site>/<zone>/state\n1 Hz, QoS 1, retained", fillcolor="#F5ECF3"];
+    alert [label="Alert topic\nwifisense/v1/<site>/<zone>/alert\nQoS 1, on change only", fillcolor="#F5ECF3"];
+    dash  [label="Dashboard\nNode-RED / web page\nzone map + timeline"];
+    andon [label="Andon light / buzzer\nADVISORY ONLY -\nnot a certified safety function", fillcolor="#FDECEC"];
+    store [label="Storage\nSQLite events + raw .jsonl\nencrypted disk, retention per\ndocs/data-safety.md"];
+    state -> dash; alert -> dash; alert -> andon; state -> store [style=dotted];
+  }
+
+  {rank=same; tx; rx1; rx2; dev; fmt}
+  rx1 -> broker [label=" MQTT publish (WiFi)\n JSON, 100 msg/s"];
+  rx2 -> broker [label=" 100 msg/s"];
+  dev -> broker [style=dashed, label=" same topic + format"];
+  clf -> state; clf -> alert;
+  broker -> store [style=dotted, label=" raw CSI (consented sessions only)", constraint=false];
+}

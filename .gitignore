@@ -1,0 +1,24 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.ipynb_checkpoints/
+# Data and models
+data/raw/
+*.npy
+*.h5
+*.pt
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+# Secrets
+.env
+
+# Personal / raw data (DA1 S3-A1, see docs/data-safety.md)
+consent/
+*.key
+*.jsonl
+!samples/*.jsonl

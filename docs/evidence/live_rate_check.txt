@@ -1,0 +1,11 @@
+[rate] listening on 'wifisense/v1/+/+/+/csi' for 8s
+[rate]   100 msgs ->   100.0 msg/s
+[rate]    98 msgs ->    98.0 msg/s
+[rate]   102 msgs ->   102.0 msg/s
+[rate]   100 msgs ->   100.0 msg/s
+[rate]   100 msgs ->   100.0 msg/s
+[rate]   100 msgs ->   100.0 msg/s
+[rate]    97 msgs ->    97.0 msg/s
+[rate]   103 msgs ->   103.0 msg/s
+[rate] mean 100.0 msg/s | min 97.0 | max 103.0
+[rate] expected 100 +/- 5% -> PASS

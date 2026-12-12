@@ -1,0 +1,5 @@
+wifisense/v1/haui-lab/z1/rx1/csi {"v":1,"site":"haui-lab","zone":"z1","node":"rx1","seq":143,"ts_us":17970466643
+wifisense/v1/haui-lab/z1/rx1/csi {"v":1,"site":"haui-lab","zone":"z1","node":"rx1","seq":144,"ts_us":17970466643
+wifisense/v1/haui-lab/z1/rx1/csi {"v":1,"site":"haui-lab","zone":"z1","node":"rx1","seq":145,"ts_us":17970466643
+wifisense/v1/haui-lab/z1/rx1/csi {"v":1,"site":"haui-lab","zone":"z1","node":"rx1","seq":146,"ts_us":17970466643
+wifisense/v1/haui-lab/z1/rx1/csi {"v":1,"site":"haui-lab","zone":"z1","node":"rx1","seq":147,"ts_us":17970466643

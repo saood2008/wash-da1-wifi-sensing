@@ -1,0 +1,30 @@
+### Test run on 2026-12-12 03:36 UTC - Linux, Mosquitto 2.0.18, Python 3.13.18, paho-mqtt 2.2.0
+$ python tools/synth_csi.py --duration 16   (terminal 1)
+[synth] 1 node(s) x 100 Hz -> 100 msg/s | topic wifisense/v1/haui-lab/z1/<node>/csi | scenario empty:10,presence:10,motion:10
+[synth] t=   1.0s state=empty    sent  101 msgs in 1.00s ->  101.0 msg/s | total 101
+[synth] t=   2.0s state=empty    sent  101 msgs in 1.01s ->  100.0 msg/s | total 202
+[synth] t=   3.0s state=empty    sent  100 msgs in 1.00s ->  100.0 msg/s | total 302
+[synth] t=   4.0s state=empty    sent  101 msgs in 1.01s ->  100.0 msg/s | total 403
+[synth] t=   5.0s state=empty    sent  101 msgs in 1.01s ->  100.0 msg/s | total 504
+[synth] t=   6.0s state=empty    sent  101 msgs in 1.01s ->  100.0 msg/s | total 605
+[synth] t=   7.0s state=empty    sent  100 msgs in 1.00s ->  100.0 msg/s | total 705
+[synth] t=   8.1s state=empty    sent  101 msgs in 1.01s ->  100.0 msg/s | total 806
+[synth] t=   9.1s state=empty    sent  100 msgs in 1.00s ->  100.0 msg/s | total 906
+[synth] t=  10.1s state=presence sent  100 msgs in 1.00s ->  100.0 msg/s | total 1006
+[synth] t=  11.1s state=presence sent  100 msgs in 1.00s ->  100.0 msg/s | total 1106
+[synth] t=  12.1s state=presence sent  101 msgs in 1.01s ->  100.0 msg/s | total 1207
+[synth] t=  13.1s state=presence sent  100 msgs in 1.00s ->  100.0 msg/s | total 1307
+[synth] t=  14.1s state=presence sent  101 msgs in 1.01s ->  100.0 msg/s | total 1408
+[synth] t=  15.1s state=presence sent  101 msgs in 1.01s ->  100.0 msg/s | total 1509
+[synth] done: 1600 msgs in 16.00s = 100.0 msg/s
+
+$ mosquitto_sub -t "wifisense/v1/+/+/+/csi" -C 1000 | wc -l   (count 1000 msgs, timed)
+received 1000 messages in 10.01 s -> 99.9 msg/s
+
+$ python tools/rate_check.py --seconds 3 --expect 100 --tol 5   (terminal 3)
+[rate] listening on 'wifisense/v1/+/+/+/csi' for 3s
+[rate]   100 msgs ->   100.0 msg/s
+[rate]   100 msgs ->   100.0 msg/s
+[rate]    99 msgs ->    99.0 msg/s
+[rate] mean 99.7 msg/s | min 99.0 | max 100.0
+[rate] expected 100 +/- 5% -> PASS

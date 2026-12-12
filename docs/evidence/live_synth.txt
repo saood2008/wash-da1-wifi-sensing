@@ -1,0 +1,17 @@
+[synth] 1 node(s) x 100 Hz -> 100 msg/s | topic wifisense/v1/haui-lab/z1/<node>/csi | scenario empty:10,presence:10,motion:10
+[synth] t=   1.0s state=empty    sent  101 msgs in 1.00s ->  101.0 msg/s | total 101
+[synth] t=   2.0s state=empty    sent  100 msgs in 1.00s ->  100.0 msg/s | total 201
+[synth] t=   3.0s state=empty    sent  101 msgs in 1.01s ->  100.0 msg/s | total 302
+[synth] t=   4.0s state=empty    sent  100 msgs in 1.00s ->  100.0 msg/s | total 402
+[synth] t=   5.0s state=empty    sent  101 msgs in 1.01s ->  100.0 msg/s | total 503
+[synth] t=   6.0s state=empty    sent  100 msgs in 1.00s ->  100.0 msg/s | total 603
+[synth] t=   7.0s state=empty    sent  101 msgs in 1.01s ->  100.0 msg/s | total 704
+[synth] t=   8.0s state=empty    sent  101 msgs in 1.01s ->  100.0 msg/s | total 805
+[synth] t=   9.0s state=empty    sent  100 msgs in 1.00s ->  100.0 msg/s | total 905
+[synth] t=  10.0s state=presence sent  100 msgs in 1.00s ->  100.0 msg/s | total 1005
+[synth] t=  11.1s state=presence sent  101 msgs in 1.01s ->  100.0 msg/s | total 1106
+[synth] t=  12.1s state=presence sent  101 msgs in 1.01s ->  100.0 msg/s | total 1207
+[synth] t=  13.1s state=presence sent  100 msgs in 1.00s ->  100.0 msg/s | total 1307
+[synth] t=  14.1s state=presence sent  101 msgs in 1.01s ->  100.0 msg/s | total 1408
+[synth] t=  15.1s state=presence sent  100 msgs in 1.00s ->  100.0 msg/s | total 1508
+[synth] done: 1600 msgs in 16.00s = 100.0 msg/s

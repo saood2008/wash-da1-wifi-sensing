@@ -1,0 +1,28 @@
+### Replay test 2026-12-12 03:36 UTC
+$ python tools/replay.py samples/sample_10s.jsonl
+[replay] 1000 frames, 10.00s per pass -> ~100.0 msg/s
+[replay]  101 msgs in 1.00s ->  101.0 msg/s | total 101
+[replay]  101 msgs in 1.01s ->  100.0 msg/s | total 202
+[replay]  100 msgs in 1.00s ->  100.0 msg/s | total 302
+[replay]  101 msgs in 1.01s ->  100.0 msg/s | total 403
+[replay]  100 msgs in 1.00s ->  100.0 msg/s | total 503
+[replay]  101 msgs in 1.01s ->  100.0 msg/s | total 604
+[replay]  100 msgs in 1.00s ->  100.0 msg/s | total 704
+[replay]  101 msgs in 1.01s ->  100.0 msg/s | total 805
+[replay]  100 msgs in 1.00s ->  100.0 msg/s | total 905
+[replay] done: 1000 msgs in 9.99s = 100.1 msg/s
+
+$ python tools/rate_check.py --seconds 6 --expect 100 --tol 5
+[rate] listening on 'wifisense/v1/+/+/+/csi' for 6s
+[rate]   102 msgs ->   102.0 msg/s
+[rate]   100 msgs ->   100.0 msg/s
+[rate]   100 msgs ->   100.0 msg/s
+[rate]   100 msgs ->   100.0 msg/s
+[rate]   100 msgs ->   100.0 msg/s
+[rate]   100 msgs ->   100.0 msg/s
+[rate] mean 100.3 msg/s | min 100.0 | max 102.0
+[rate] expected 100 +/- 5% -> PASS
+
+$ python tools/replay.py samples/sample_10s.jsonl --speed 2   (2x -> ~200 msg/s)
+[replay]  200 msgs in 1.00s ->  200.0 msg/s | total 802
+[replay] done: 1000 msgs in 5.00s = 200.2 msg/s
