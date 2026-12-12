@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>body{margin:0}</style>
+</head>
+<body>
+<title>WiFi zone monitor demo</title>
+<meta name="claude:search" content="Simulated dashboard for the DA1 WiFi Sensing project: three factory zones, a live signal chart per zone, a status (empty, presence, motion, fall) and an alert log. Buttons simulate a person standing, walking or falling in a zone. All signals are simulated, not real WiFi CSI.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: control-room board. Header strip, three zone panels side by side, alert log below. */
+:root{
+  --bg:#f3f5f6; --panel:#ffffff; --ink:#16242b; --muted:#5b6b73; --line:#d5dde1;
+  --accent:#0b6e7a; --ok:#2e7d4f; --warn:#b26a00; --crit:#b3261e; --info:#3558a8;
+  --trace:#0b6e7a; --grid:#e4eaed;
+  --display:"Space Grotesk","Inter",system-ui,sans-serif; --body:"Inter",system-ui,sans-serif; --mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#0f181c; --panel:#17232a; --ink:#e6eef1; --muted:#93a4ad; --line:#2a3a43;
+  --accent:#4fc3d0; --ok:#5fc98a; --warn:#f0b04a; --crit:#ff7a70; --info:#8fb0ff;
+  --trace:#4fc3d0; --grid:#22313a; color-scheme:dark } }
+:root[data-theme="dark"]{
+  --bg:#0f181c; --panel:#17232a; --ink:#e6eef1; --muted:#93a4ad; --line:#2a3a43;
+  --accent:#4fc3d0; --ok:#5fc98a; --warn:#f0b04a; --crit:#ff7a70; --info:#8fb0ff;
+  --trace:#4fc3d0; --grid:#22313a; color-scheme:dark }
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.5}
+.wrap{max-width:1080px;margin:0 auto;padding-block:20px 32px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:18px}
+header{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:baseline;justify-content:space-between}
+h1{font-family:var(--display);font-size:1.5rem;font-weight:600;margin:0;text-wrap:balance}
+.sub{color:var(--muted);margin:0}
+.sim{font-family:var(--mono);font-size:.75rem;letter-spacing:.06em;text-transform:uppercase;border:1px dashed var(--warn);color:var(--warn);padding:4px 10px;border-radius:4px}
+.stats{display:flex;flex-wrap:wrap;gap:8px 28px;border-block:1px solid var(--line);padding-block:10px}
+.stat b{font-family:var(--mono);font-weight:500;font-variant-numeric:tabular-nums}
+.stat span{color:var(--muted);font-size:.85rem;margin-right:6px}
+.zones{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.zone{background:var(--panel);border:1px solid var(--line);border-top:4px solid var(--line);border-radius:6px;padding:14px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.zone[data-s="presence"]{border-top-color:var(--info)} .zone[data-s="motion"]{border-top-color:var(--warn)} .zone[data-s="fall"]{border-top-color:var(--crit)} .zone[data-s="empty"]{border-top-color:var(--ok)}
+.zh{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.zh h2{font-family:var(--display);font-size:1.05rem;margin:0;font-weight:600}
+.tag{font-size:.72rem;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+.status{font-family:var(--display);font-size:1.35rem;font-weight:600}
+.zone[data-s="empty"] .status{color:var(--ok)} .zone[data-s="presence"] .status{color:var(--info)} .zone[data-s="motion"] .status{color:var(--warn)} .zone[data-s="fall"] .status{color:var(--crit)}
+canvas{width:100%;height:96px;display:block;border:1px solid var(--line);border-radius:4px;background:var(--panel)}
+.meta{font-family:var(--mono);font-size:.78rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.btns{display:flex;flex-wrap:wrap;gap:6px}
+button{font:inherit;font-size:.85rem;padding:6px 10px;border-radius:4px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--accent)} button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--panel)}
+.log{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:14px;display:flex;flex-direction:column;gap:8px}
+.log h2{font-family:var(--display);font-size:1.05rem;margin:0}
+.rows{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.88rem}
+th{text-align:left;font-weight:500;color:var(--muted);font-size:.75rem;letter-spacing:.05em;text-transform:uppercase;padding:4px 10px 4px 0;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:6px 10px 6px 0;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums;white-space:nowrap}
+td.t{font-family:var(--mono)} .sev-crit{color:var(--crit);font-weight:600} .sev-warn{color:var(--warn);font-weight:600}
+.empty{color:var(--muted)}
+.how{color:var(--muted);font-size:.88rem;max-width:70ch;margin:0}
+</style>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>WiFi zone monitor</h1>
+      <p class="sub">DA1 WiFi Sensing · smart-factory zones, no camera</p>
+    </div>
+    <span class="sim">Simulated signal · not real CSI</span>
+  </header>
+
+  <div class="stats" aria-live="polite">
+    <div class="stat"><span>Zones occupied</span><b id="st-occ">0 / 3</b></div>
+    <div class="stat"><span>Alerts</span><b id="st-al">0</b></div>
+    <div class="stat"><span>Median alert latency</span><b id="st-lat">–</b></div>
+    <div class="stat"><span>Sample rate</span><b>20 Hz</b></div>
+  </div>
+
+  <section class="zones" id="zones"></section>
+
+  <section class="log">
+    <h2>Alert log</h2>
+    <div class="rows">
+      <table>
+        <thead><tr><th>Time</th><th>Zone</th><th>Alert</th><th>Latency</th><th>Why it fired</th></tr></thead>
+        <tbody id="log"><tr><td colspan="5" class="empty">No alerts yet. Press "Person walking" in the restricted zone, or "Fall" in any zone.</td></tr></tbody>
+      </table>
+    </div>
+    <button id="clear" type="button" style="align-self:flex-start">Clear log</button>
+  </section>
+
+  <p class="how">How it works: each zone has a Wi-Fi transmitter and an ESP32 receiver. A person changes the signal between them. The chart shows that change. The detector looks at how much the signal varied in the last 1.5 s: almost flat means empty, small slow waves mean a person standing, large changes mean walking, and one sharp spike followed by stillness means a fall. Here the signal is generated by the buttons so the idea can be shown without hardware.</p>
+</div>
+<script>
+(function(){
+  var HZ=20, WIN=120, T_EMPTY=0.035, T_MOTION=0.15, SPIKE=0.8;
+  var defs=[{id:"A",name:"Zone A · Assembly line",restricted:false},{id:"B",name:"Zone B · Warehouse aisle",restricted:false},{id:"C",name:"Zone C · High-voltage room",restricted:true}];
+  var label={empty:"Empty",presence:"Presence",motion:"Motion",fall:"Fall detected"};
+  var scen=[["empty","Empty"],["presence","Person standing"],["motion","Person walking"],["fall","Fall"]];
+  var zones=[], alerts=[], lats=[], t=0;
+  function rnd(){return (Math.random()+Math.random()+Math.random()-1.5)/1.5;}
+  function css(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim();}
+  var host=document.getElementById("zones");
+  defs.forEach(function(d){
+    var el=document.createElement("article"); el.className="zone"; el.dataset.s="empty";
+    el.innerHTML='<div class="zh"><h2>'+d.name+'</h2><span class="tag">'+(d.restricted?"Restricted":"Work zone")+'</span></div>'+
+      '<div class="status" id="s-'+d.id+'">Empty</div><canvas id="c-'+d.id+'" width="520" height="192" aria-label="Simulated signal for zone '+d.id+'"></canvas>'+
+      '<div class="meta" id="m-'+d.id+'">variation 0.000</div><div class="btns" role="group" aria-label="Simulate in zone '+d.id+'"></div>';
+    host.appendChild(el);
+    var z={d:d,el:el,buf:[],scen:"empty",state:"empty",since:0,fallT:-99,lastSpike:-99,latched:false};
+    for(var i=0;i<WIN;i++) z.buf.push(0);
+    var bw=el.querySelector(".btns");
+    scen.forEach(function(s){
+      var b=document.createElement("button"); b.type="button"; b.id="b-"+d.id+"-"+s[0]; b.textContent=s[1]; b.setAttribute("aria-pressed",s[0]==="empty"?"true":"false");
+      b.addEventListener("click",function(){ z.scen=s[0]; z.since=t; z.latched=false; if(s[0]==="fall") z.fallT=t;
+        bw.querySelectorAll("button").forEach(function(x){x.setAttribute("aria-pressed","false");}); b.setAttribute("aria-pressed","true"); });
+      bw.appendChild(b);
+    });
+    zones.push(z);
+  });
+  function sample(z){
+    var p=2*Math.PI*t;
+    if(z.scen==="empty") return 0.02*rnd();
+    if(z.scen==="presence") return 0.08*Math.sin(p*0.25)+0.04*rnd();
+    if(z.scen==="motion") return Math.max(-0.6,Math.min(0.6,0.3*Math.sin(p*1.5)+0.35*rnd()));
+    var dt=t-z.fallT;                                  // fall: 0.6 s spike, then a person lying still
+    if(dt<0.6) return (dt<0.3?1:-0.9)+0.1*rnd();
+    return 0.05*Math.sin(p*0.25)+0.03*rnd();
+  }
+  function std(a){var m=0,i;for(i=0;i<a.length;i++)m+=a[i];m/=a.length;var v=0;for(i=0;i<a.length;i++)v+=(a[i]-m)*(a[i]-m);return Math.sqrt(v/a.length);}
+  function detect(z){
+    var recent=z.buf.slice(-30), s=std(recent), peak=0;
+    z.buf.slice(-4).forEach(function(v){ if(Math.abs(v)>peak) peak=Math.abs(v); });
+    if(peak>SPIKE) z.lastSpike=t;
+    var still=std(z.buf.slice(-10));
+    if(z.latched) return {state:"fall",s:s};
+    if(t-z.lastSpike>0.6 && t-z.lastSpike<4 && still<T_MOTION){ z.latched=true; return {state:"fall",s:s}; }
+    if(t-z.lastSpike<=0.6) return {state:"motion",s:s};
+    return {state: s<T_EMPTY?"empty":(s<T_MOTION?"presence":"motion"), s:s};
+  }
+  function addAlert(z,what,sev,why){
+    var lat=Math.max(0,t-z.since); lats.push(lat);
+    alerts.unshift({time:new Date().toLocaleTimeString([], {hour12:false}),zone:z.d.id,what:what,sev:sev,lat:lat,why:why});
+    if(alerts.length>30) alerts.pop();
+    renderLog();
+  }
+  function renderLog(){
+    var tb=document.getElementById("log");
+    if(!alerts.length){ tb.innerHTML='<tr><td colspan="5" class="empty">No alerts yet. Press "Person walking" in the restricted zone, or "Fall" in any zone.</td></tr>'; }
+    else tb.innerHTML=alerts.map(function(a){return '<tr><td class="t">'+a.time+'</td><td>Zone '+a.zone+'</td><td class="sev-'+a.sev+'">'+a.what+'</td><td class="t">'+a.lat.toFixed(1)+' s</td><td>'+a.why+'</td></tr>';}).join("");
+    document.getElementById("st-al").textContent=alerts.length;
+    var s=lats.slice().sort(function(a,b){return a-b;});
+    document.getElementById("st-lat").textContent=s.length?s[Math.floor((s.length-1)/2)].toFixed(1)+" s":"–";
+  }
+  document.getElementById("clear").addEventListener("click",function(){alerts=[];lats=[];renderLog();});
+  function draw(z){
+    var c=document.getElementById("c-"+z.d.id), g=c.getContext("2d"), w=c.width, h=c.height, i;
+    g.clearRect(0,0,w,h); g.strokeStyle=css("--grid"); g.lineWidth=1;
+    for(i=1;i<4;i++){ g.beginPath(); g.moveTo(0,h*i/4); g.lineTo(w,h*i/4); g.stroke(); }
+    g.strokeStyle=z.state==="fall"?css("--crit"):(z.state==="motion"?css("--warn"):css("--trace")); g.lineWidth=2.5; g.beginPath();
+    for(i=0;i<z.buf.length;i++){ var x=i*(w-12)/(WIN-1), y=h/2-z.buf[i]*h*0.42; if(i) g.lineTo(x,y); else g.moveTo(x,y); }
+    g.stroke(); g.fillStyle=g.strokeStyle; g.beginPath(); g.arc((WIN-1)*(w-12)/(WIN-1),h/2-z.buf[WIN-1]*h*0.42,5,0,7); g.fill();
+  }
+  function tick(){
+    t+=1/HZ; var occ=0;
+    zones.forEach(function(z){
+      z.buf.push(sample(z)); z.buf.shift();
+      var r=detect(z);
+      if(r.state!==z.state){
+        if(r.state==="fall") addAlert(z,"Fall detected","crit","Sharp spike, then stillness for 0.6 s");
+        else if(z.d.restricted && z.state==="empty" && (r.state==="presence"||r.state==="motion")) addAlert(z,"Entry in restricted zone","warn","Signal variation above the empty level");
+        z.state=r.state; z.el.dataset.s=r.state; document.getElementById("s-"+z.d.id).textContent=label[r.state];
+      }
+      document.getElementById("m-"+z.d.id).textContent="variation "+r.s.toFixed(3)+" · empty < "+T_EMPTY+" · motion > "+T_MOTION;
+      if(z.state!=="empty") occ++;
+      draw(z);
+    });
+    document.getElementById("st-occ").textContent=occ+" / 3";
+  }
+  for(var k=0;k<WIN;k++) tick();
+  setInterval(tick,1000/HZ);
+})();
+</script>
+
+</body>
+</html>
