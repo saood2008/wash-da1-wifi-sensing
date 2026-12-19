@@ -1,0 +1,11 @@
+trial,truth,people,file,start_s,end_s,energy_median,predicted,correct
+1,empty,0,2023-12-21_19-23-53-985_104_1.csv,53,59,0.196,empty,True
+2,presence,3,2023-12-21_20-07-25-709_104_1.csv,40,46,10.175,presence,True
+3,empty,0,2023-12-21_19-23-53-985_104_1.csv,41,47,0.339,empty,True
+4,presence,2,2023-12-21_20-02-00-329_104_1.csv,51,57,6.207,presence,True
+5,presence,2,2023-12-21_19-49-37-940_104_1.csv,4,10,16.993,presence,True
+6,empty,0,2023-12-21_19-23-53-985_104_1.csv,35,41,0.344,empty,True
+7,presence,1,2023-12-21_19-45-07-501_104_1.csv,27,33,9.961,presence,True
+8,presence,1,2023-12-21_19-31-17-706_104_1.csv,38,44,4.359,presence,True
+9,empty,0,2023-12-21_19-23-53-985_104_1.csv,47,53,0.271,empty,True
+10,empty,0,2023-12-21_19-23-53-985_104_1.csv,29,35,0.153,empty,True

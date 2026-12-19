@@ -1,0 +1,6 @@
+numpy>=1.26
+scipy>=1.11
+matplotlib>=3.8
+opencv-python>=4.8   # only for tools/render_video.py
+paho-mqtt>=2.0       # only for --mqtt
+pytest>=7
